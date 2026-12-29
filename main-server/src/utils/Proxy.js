@@ -55,7 +55,6 @@ const actualProxy = async (req, res) => {
     
     if (contentType.includes('application/json')) {
       const jsonResponse = await response.json();
-      console.log('JSON Response:', jsonResponse);
       return res.json(jsonResponse);
     } else if (contentType.includes('text/')) {
       const textResponse = await response.text();

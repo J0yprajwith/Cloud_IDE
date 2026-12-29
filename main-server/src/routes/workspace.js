@@ -2,6 +2,8 @@ const express = require('express');
 const router = express.Router();
 const authMiddleware = require('../middleware/authMiddleware.js');
 const workspaceController = require('../controller/Workspace.js');
+const requireWorkspaceOwner = require('../middleware/requireWorkspaceOwner');
+const { isInside } = require('../utils/paths');
 const proxy = require('../utils/Proxy');
 const testMiddleware = require('../middleware/test.js');
 const { Logger } = require('../middleware/logger');
@@ -15,6 +17,8 @@ router.get('/:id/preview', workspaceController.showPreview)
 const mountPath = path.join(__dirname, '..', '..', '..', 'mount')
 
 router.use(authMiddleware);
+// Every /:id route below, including the proxied ones, needs the caller to own the workspace
+router.use('/:id', requireWorkspaceOwner);
 
 // Workspace lifecycle
 router.post('/', workspaceController.createWorkspace);           // POST /api/workspace?base=js
@@ -34,15 +38,15 @@ router.get('/:id/file', async (req, res) => {
 
     // Prevent path traversal attack
 
-    const fullPath = path.resolve(mountPath,`runtime-${workspaceId}` ,requestedPath);
+    const workspacePath = path.join(mountPath, `runtime-${workspaceId}`);
+    const fullPath = path.resolve(workspacePath, requestedPath);
      log.warn('fullPath: ',fullPath)
-    if (!fullPath.startsWith(mountPath)) {
+    if (!isInside(workspacePath, fullPath)) {
         return res.status(403).send("Access denied");
     }
 
     try {
         const content = await fs.readFile(fullPath, 'utf-8');
-        console.log('content', content)
         res.send({ content });
     } catch (err) {
         console.error(err);

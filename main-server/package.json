@@ -4,7 +4,8 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "dev": "cd src && nodemon server.js"
+    "dev": "cd src && nodemon server.js",
+    "test": "node --test test/security.test.js"
   },
   "keywords": [],
   "author": "",
