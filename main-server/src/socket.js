@@ -6,6 +6,7 @@ const app = require('./app');
 const path = require('path');
 const fs = require('fs/promises');
 const chokidar = require('chokidar');
+const { isInside } = require('./utils/paths');
 const { recordActivity } = require('./config/redis.config')
 const { Logger } = require('./middleware/logger');
 const { getInteractiveTerminal, startTheWorkspace, streamContainerStats } = require('./utils/Docker');
@@ -42,7 +43,7 @@ io.on('connection', async (socket) => {
   try {
     const { workspaceId, token } = socket.handshake.auth || {};
 
-    log.debug('new connection', workspaceId, token)
+    log.debug('new connection', workspaceId)
 
     // 1) Verify JWT safely
     let payload;
@@ -53,14 +54,14 @@ io.on('connection', async (socket) => {
 
     socket.on = (...args) => {
       if (workspaceId !== null) recordActivity(workspaceId)
-      log.info('[EVENT OCCURED]', ...args)
+      log.info('[EVENT OCCURED]', args[0])
       socketOn(...args)
     }
     const socketEmit = socket.emit.bind(socket)
 
     socket.emit = (...args) => {
       if (workspaceId !== null) recordActivity(workspaceId)
-      log.info('[EVENT OCCURED]', ...args)
+      log.info('[EVENT OCCURED]', args[0])
       socketEmit(...args)
     }
     try {
@@ -113,13 +114,11 @@ io.on('connection', async (socket) => {
 
     // When client sends keystrokes/commands
     socket.on("terminal:write", (data) => {
-      log.debug("command: ", data);
       shell.write(data);
     });
 
     // When container shell outputs data
     shell.on("data", (data) => {
-      log.debug("data: ", data.toString());
       socket.emit("terminal:data", data.toString()); // ensure it's string
     });
 
@@ -189,7 +188,7 @@ io.on('connection', async (socket) => {
           const filePath = path.resolve(watchPath, relPath);
 
           // Ensure filePath is still inside watchPath (prevent traversal)
-          if (!filePath.startsWith(path.resolve(watchPath))) {
+          if (!isInside(watchPath, filePath)) {
             log.warn("Unauthorized file write attempt:", filePath);
             socket.emit("error", { message: "Invalid file path" });
             return;

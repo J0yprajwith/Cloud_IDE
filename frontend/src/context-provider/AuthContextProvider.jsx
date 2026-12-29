@@ -28,7 +28,6 @@ export const AuthProvider = ({ children }) => {
       if (!res.ok) throw new Error("Login failed");
 
       const data = await res.json(); // expected: { user, token }
-      console.log("logged", data);
       setUserData(data);
       setLoading(false);
       localStorage.setItem("auth-user", JSON.stringify(data.user));

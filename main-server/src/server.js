@@ -2,6 +2,11 @@ require('dotenv').config();
 const connectDB = require('./config/db.config');
 const server = require('./socket')
 
+if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
+  console.error('Set JWT_SECRET in main-server/src/.env to a random value of at least 32 characters.');
+  process.exit(1);
+}
+
 const PORT = process.env.PORT || 3000;
 connectDB()
   .then(() => {
